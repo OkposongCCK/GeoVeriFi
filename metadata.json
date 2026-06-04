@@ -1,0 +1,9 @@
+{
+  "name": "GeoVeriFi",
+  "description": "A high-integrity project accountability platform tracking funds from allocation to ground utilization with AI-powered risk analysis and GPS-tagged verification.",
+  "requestFramePermissions": [
+    "geolocation",
+    "camera",
+    "microphone"
+  ]
+}

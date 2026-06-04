@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "organization": {
+      "title": "Organization",
+      "description": "An organization managing projects and teams.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the organization" },
+        "description": { "type": "string", "description": "Description of the organization" },
+        "logoUrl": { "type": "string", "description": "Logo URL" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["name", "createdAt"]
+    },
+    "user": {
+      "title": "User",
+      "description": "A user profile within an organization.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "description": "Full name" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "role": { "type": "string", "enum": ["admin", "manager", "field_agent"], "description": "User role" },
+        "organizationId": { "type": "string", "description": "Organization ID" },
+        "photoURL": { "type": "string", "description": "Profile picture URL" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["displayName", "email", "role", "organizationId", "createdAt"]
+    },
+    "project": {
+      "title": "Project",
+      "description": "A project focused on specific impact goals.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Project name" },
+        "description": { "type": "string", "description": "Project description" },
+        "organizationId": { "type": "string", "description": "Organization ID" },
+        "status": { "type": "string", "enum": ["active", "completed", "on-hold"], "description": "Project status" },
+        "sdgs": { "type": "array", "items": { "type": "string" }, "description": "Associated SDGs" },
+        "kpis": { "type": "object", "description": "Key Performance Indicators" },
+        "location": { "type": "object", "properties": { "lat": { "type": "number" }, "lng": { "type": "number" }, "radius": { "type": "number" } }, "description": "Project target location (geo-fence)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["name", "organizationId", "status", "createdAt"]
+    },
+    "task": {
+      "title": "Task",
+      "description": "A specific task within a project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "description": "Project ID" },
+        "title": { "type": "string", "description": "Task title" },
+        "description": { "type": "string", "description": "Task description" },
+        "assignedTo": { "type": "string", "description": "User ID assigned to the task" },
+        "status": { "type": "string", "enum": ["todo", "in-progress", "review", "completed"], "description": "Task status" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"], "description": "Task priority" },
+        "dueDate": { "type": "string", "format": "date-time", "description": "Due date" },
+        "requiresVerification": { "type": "boolean", "description": "Whether GPS verification is required" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["projectId", "title", "status", "priority", "createdAt"]
+    },
+    "report": {
+      "title": "Report",
+      "description": "A field report or verification submission.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string", "description": "Task ID" },
+        "projectId": { "type": "string", "description": "Project ID" },
+        "submittedBy": { "type": "string", "description": "User ID of the submitter" },
+        "content": { "type": "string", "description": "Report content" },
+        "location": { "type": "object", "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } }, "description": "GPS coordinates" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Submission timestamp" },
+        "images": { "type": "array", "items": { "type": "string" }, "description": "Verification images" },
+        "isVerified": { "type": "boolean", "description": "Whether the location was verified" },
+        "organizationId": { "type": "string", "description": "Organization ID" }
+      },
+      "required": ["taskId", "projectId", "submittedBy", "location", "timestamp", "organizationId"]
+    },
+    "announcement": {
+      "title": "Announcement",
+      "description": "An organization-wide announcement.",
+      "type": "object",
+      "properties": {
+        "organizationId": { "type": "string", "description": "Organization ID" },
+        "title": { "type": "string", "description": "Announcement title" },
+        "content": { "type": "string", "description": "Announcement content" },
+        "authorId": { "type": "string", "description": "User ID of the author" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Timestamp" }
+      },
+      "required": ["organizationId", "title", "content", "authorId", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/organizations/{orgId}": { "schema": "organization", "description": "Organization details" },
+    "/users/{userId}": { "schema": "user", "description": "User profiles" },
+    "/projects/{projectId}": { "schema": "project", "description": "Project details" },
+    "/tasks/{taskId}": { "schema": "task", "description": "Task details" },
+    "/reports/{reportId}": { "schema": "report", "description": "Field reports and verifications" },
+    "/announcements/{announcementId}": { "schema": "announcement", "description": "Organization announcements" }
+  }
+}

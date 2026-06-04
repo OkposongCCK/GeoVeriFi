@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: /organizations/{orgId}
+    // Fields: name (string), description (string), logoUrl (string), createdAt (timestamp)
+    //
+    // Collection: /users/{userId}
+    // Fields: displayName (string), email (string), role (enum: admin, manager, field_agent), organizationId (string), photoURL (string), createdAt (timestamp)
+    //
+    // Collection: /projects/{projectId}
+    // Fields: name (string), description (string), organizationId (string), status (enum: active, completed, on-hold), sdgs (array), kpis (map), location (map: lat, lng, radius), createdAt (timestamp)
+    //
+    // Collection: /tasks/{taskId}
+    // Fields: projectId (string), title (string), description (string), assignedTo (string), status (enum: todo, in-progress, review, completed), priority (enum: low, medium, high, urgent), dueDate (timestamp), requiresVerification (bool), createdAt (timestamp)
+    //
+    // Collection: /reports/{reportId}
+    // Fields: taskId (string), projectId (string), submittedBy (string), content (string), location (map: lat, lng), timestamp (timestamp), images (array), isVerified (bool), organizationId (string)
+    //
+    // Collection: /announcements/{announcementId}
+    // Fields: organizationId (string), title (string), content (string), authorId (string), timestamp (timestamp)
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "admin@geoverifi.com" && request.auth.token.email_verified == true));
+    }
+
+    function isManager() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager' || isAdmin());
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function sameOrg(orgId) {
+      return isAuthenticated() && getUserData().organizationId == orgId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.displayName is string && data.displayName.size() > 0 && data.displayName.size() < 100 &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             data.role in ['admin', 'manager', 'field_agent'] &&
+             data.organizationId is string;
+    }
+
+    function isValidProject(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.organizationId is string &&
+             data.status in ['active', 'completed', 'on-hold'];
+    }
+
+    function isValidTask(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.projectId is string &&
+             data.status in ['todo', 'in-progress', 'review', 'completed'] &&
+             data.priority in ['low', 'medium', 'high', 'urgent'];
+    }
+
+    function isValidReport(data) {
+      return data.taskId is string && data.projectId is string &&
+             data.submittedBy == request.auth.uid &&
+             data.location is map && data.location.lat is number && data.location.lng is number &&
+             data.organizationId is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /organizations/{orgId} {
+      allow read: if isAuthenticated() && sameOrg(orgId);
+      allow create, update: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || sameOrg(resource.data.organizationId));
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin()) &&
+                    (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /projects/{projectId} {
+      allow read: if isAuthenticated() && sameOrg(resource.data.organizationId);
+      allow create: if isManager() && isValidProject(request.resource.data) && sameOrg(request.resource.data.organizationId);
+      allow update: if isManager() && isValidProject(request.resource.data) && sameOrg(resource.data.organizationId);
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated() && sameOrg(get(/databases/$(database)/documents/projects/$(resource.data.projectId)).data.organizationId);
+      allow create: if isManager() && isValidTask(request.resource.data);
+      allow update: if isAuthenticated() && isValidTask(request.resource.data) &&
+                    (isManager() || request.auth.uid == resource.data.assignedTo);
+    }
+
+    match /reports/{reportId} {
+      allow read: if isAuthenticated() && sameOrg(resource.data.organizationId);
+      allow create: if isAuthenticated() && isValidReport(request.resource.data) && sameOrg(request.resource.data.organizationId);
+      allow update: if isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if isAuthenticated() && sameOrg(resource.data.organizationId);
+      allow create: if isManager() && sameOrg(request.resource.data.organizationId);
+      allow update: if isManager() && sameOrg(resource.data.organizationId);
+    }
+  }
+}

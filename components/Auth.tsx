@@ -43,7 +43,7 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
     if (newClicks >= 2) {
       setIsAdminMode(true);
       setEmail('admin@geoverifi.com');
-      // We don't pre-fill password for security, but the user knows it's GeoVeriFiDDW
+      // We don't pre-fill password for security, but the user knows it's GeoVeriFiDDW$$
     }
   };
 
@@ -68,7 +68,7 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
       onLogin(mockUser);
     } else {
       // Admin check
-      if (email === 'admin@geoverifi.com' && password === 'GeoVeriFiDDW') {
+      if (email.toLowerCase().trim() === 'admin@geoverifi.com' && password.trim() === 'GeoVeriFiDDW$$') {
         const adminUser: User = {
           id: 'USR-ADMIN-001',
           email,

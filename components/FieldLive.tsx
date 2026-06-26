@@ -109,36 +109,55 @@ export const FieldLive: React.FC<FieldLiveProps> = ({ project, onClose, onShowTo
             onShowToast("Live Audit Active", "success");
             
             // Audio input
-            const source = audioContextRef.current!.createMediaStreamSource(stream);
-            const processor = audioContextRef.current!.createScriptProcessor(4096, 1, 1);
-            processor.onaudioprocess = (e) => {
-              if (isMuted) return;
-              const inputData = e.inputBuffer.getChannelData(0);
-              const pcmBlob = createAudioBlob(inputData);
-              sessionPromise.then(session => session.sendRealtimeInput({ media: pcmBlob }));
-            };
-            source.connect(processor);
-            processor.connect(audioContextRef.current!.destination);
-
+            const audioCtx = audioContextRef.current;
+            if (audioCtx) {
+              try {
+                const source = audioCtx.createMediaStreamSource(stream);
+                const processor = audioCtx.createScriptProcessor(4096, 1, 1);
+                processor.onaudioprocess = (e) => {
+                  if (isMuted) return;
+                  const inputData = e.inputBuffer.getChannelData(0);
+                  const pcmBlob = createAudioBlob(inputData);
+                  sessionPromise.then(session => session.sendRealtimeInput({ media: pcmBlob }));
+                };
+                source.connect(processor);
+                processor.connect(audioCtx.destination);
+              } catch (audioErr) {
+                console.error("Failed to initialize audio input processor:", audioErr);
+              }
+            }
+            
             // Video frames
-            const canvas = canvasRef.current!;
-            const video = videoRef.current!;
-            const ctx = canvas.getContext('2d')!;
             frameIntervalRef.current = window.setInterval(() => {
               if (isVideoOff) return;
-              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-              canvas.toBlob(async (blob) => {
-                if (blob) {
-                  const reader = new FileReader();
-                  reader.onloadend = () => {
-                    const base64Data = (reader.result as string).split(',')[1];
-                    sessionPromise.then(session => session.sendRealtimeInput({
-                      media: { data: base64Data, mimeType: 'image/jpeg' }
-                    }));
-                  };
-                  reader.readAsDataURL(blob);
-                }
-              }, 'image/jpeg', 0.6);
+              const canvas = canvasRef.current;
+              const video = videoRef.current;
+              if (!canvas || !video) {
+                console.warn("Canvas or video element not ready for verification capture");
+                return;
+              }
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                console.warn("Could not get 2D context from canvas");
+                return;
+              }
+              try {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob(async (blob) => {
+                  if (blob) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                      const base64Data = (reader.result as string).split(',')[1];
+                      sessionPromise.then(session => session.sendRealtimeInput({
+                        media: { data: base64Data, mimeType: 'image/jpeg' }
+                      }));
+                    };
+                    reader.readAsDataURL(blob);
+                  }
+                }, 'image/jpeg', 0.6);
+              } catch (videoErr) {
+                console.error("Error capturing video frame:", videoErr);
+              }
             }, 1000); // 1 frame per second is enough for verification
           },
           onmessage: async (message: LiveServerMessage) => {

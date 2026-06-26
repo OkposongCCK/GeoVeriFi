@@ -639,7 +639,7 @@ const App: React.FC = () => {
             <div className="flex flex-col md:flex-row justify-between items-center gap-8">
               <div className="text-center md:text-left">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
-                  &copy; {new Date().getFullYear()} GeoVeriFi. All rights reserved.
+                  &copy; 2026 DestineDesmondWorldwide. All rights reserved.
                 </p>
                 <div className="mt-4 flex items-center justify-center md:justify-start gap-6 text-slate-300">
                   <a href="#" className="hover:text-blue-600 transition-colors">

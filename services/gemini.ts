@@ -240,3 +240,74 @@ export async function getGisSiteAnalysis(location: { lat: number; lng: number },
     return "Spatial analysis engine offline. Manual survey recommended.";
   }
 }
+
+export async function getMelLearningInsight(projects: Project[]) {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const prompt = `
+    Conduct an institutional "Monitoring, Evaluation, and Learning (MEL)" learning synthesis across the following active projects:
+    ${JSON.stringify(projects.map(p => ({
+      name: p.name,
+      sector: p.sector,
+      status: p.status,
+      budget: p.totalBudget,
+      utilized: p.utilized,
+      completion: p.completionPercentage,
+      trust: p.trustScore,
+      kpis: p.meMetrics
+    })))}
+
+    Provide a professional, strategic learning synthesis answering:
+    1. Key Success Factors: What is driving high-performing projects (e.g. high trust score or fast completion)?
+    2. Root Causes of Delays: For lagging or delayed projects, what are the implicit structural issues and data anomalies?
+    3. Strategic Adaptations: Recommended immediate adjustments for field teams and funding criteria.
+    4. Institutional Guidelines: Long-term lessons for future project designs.
+
+    Use clear markdown headings, professional tone, and Bullet points.
+  `;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: prompt,
+      config: { temperature: 0.4 }
+    });
+    return response.text;
+  } catch (error) {
+    console.error("MEL Global Learning Insight Error:", error);
+    return "Global learning synthesis offline. Standard institutional playbook applied.";
+  }
+}
+
+export async function getProjectLearningPlaybook(project: Project) {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const prompt = `
+    Generate a Project-Specific Learning & Correction Playbook for:
+    Project: ${project.name}
+    Sector: ${project.sector}
+    Status: ${project.status}
+    KPI Metrics: ${JSON.stringify(project.meMetrics)}
+    Progress: ${project.completionPercentage}% Complete
+    Budget Utilized: ${Math.round((project.utilized / project.totalBudget) * 100)}%
+    Trust Score: ${project.trustScore}%
+    
+    Format as a structured correction plan:
+    - **Current Bottlenecks & Hypotheses**: What lessons are we learning from the gap between funds utilized and actual completion?
+    - **Active Adaptive Measures**: What concrete corrective actions should the project manager initiate?
+    - **Knowledge transfer (KPI Alignment)**: How can future monitoring indicators be optimized to capture real progress better?
+    
+    Write in an action-oriented, supportive executive style.
+  `;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: prompt,
+      config: { temperature: 0.3 }
+    });
+    return response.text;
+  } catch (error) {
+    console.error("Project Learning Playbook Error:", error);
+    return "Project learning playbook compilation failed. Standard site compliance recommended.";
+  }
+}
+

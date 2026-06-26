@@ -66,6 +66,7 @@ import { GisPlanning } from './components/GisPlanning';
 import { CollaborationHub } from './components/CollaborationHub';
 import { EvidenceVault } from './components/EvidenceVault';
 import { MeEngine } from './components/MeEngine';
+import { MelDashboard } from './components/MelDashboard';
 import { CybersecurityHub } from './components/CybersecurityHub';
 import { ProjectCreator } from './components/ProjectCreator';
 import { FieldLive } from './components/FieldLive';
@@ -296,6 +297,15 @@ const App: React.FC = () => {
       case 'LedgerStudio':
         if (isFree) return <PremiumGate featureName="Ledger Studio AI" onUpgrade={() => setActiveNav('Subscription')} />;
         return <LedgerStudio projects={projects} formatMoney={formatMoney} onClose={closeView} onShowToast={showToast} />;
+      case 'MEL':
+        return (
+          <MelDashboard 
+            projects={projects} 
+            onUpdateProject={handleUpdateProject} 
+            onClose={closeView} 
+            onShowToast={showToast} 
+          />
+        );
       case 'LiveAudit':
         return (
           <div className="space-y-6 animate-in zoom-in-95 duration-500 h-full">
@@ -521,6 +531,7 @@ const App: React.FC = () => {
               <NavItem icon={<Radio size={24} />} label="Live Field Audit" active={activeNav === 'LiveAudit'} onClick={() => setActiveNav('LiveAudit')} />
               <NavItem icon={<Camera size={24} />} label="Evidence Vault" active={activeNav === 'Verifications'} onClick={() => setActiveNav('Verifications')} />
               <NavItem icon={<MapIcon size={24} />} label="GIS & Spatial" active={activeNav === 'Planning'} onClick={() => setActiveNav('Planning')} />
+              <NavItem icon={<Target size={24} />} label="MEL AI Engine" active={activeNav === 'MEL'} onClick={() => setActiveNav('MEL')} />
             </div>
 
             <div className="py-2">

@@ -1,0 +1,507 @@
+import React, { useState, useEffect } from 'react';
+import { jsPDF } from 'jspdf';
+import { 
+  Play, Pause, ChevronLeft, ChevronRight, Download, Sparkles, 
+  Target, AlertCircle, ShieldCheck, TrendingUp, DollarSign, PieChart, Users,
+  CheckCircle2, RefreshCw, Layers
+} from 'lucide-react';
+
+interface Slide {
+  id: number;
+  title: string;
+  subtitle: string;
+  category: string;
+  content: string[];
+  metrics?: { label: string; value: string; trend?: string }[];
+  bullets?: { title: string; desc: string }[];
+  highlight?: string;
+}
+
+export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' | 'info' | 'error') => void }> = ({ onShowToast }) => {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const slides: Slide[] = [
+    {
+      id: 1,
+      category: "THE VISION",
+      title: "GeoVeriFi: Trust At Scale",
+      subtitle: "Next-Generation Spatial Auditing & Multi-Modal Verification",
+      content: [
+        "Traditional auditing is slow, easily manipulated, and lacks geographical verification.",
+        "GeoVeriFi bridges the trust gap by merging real-time GIS planning with tamper-proof cryptographic ledgers and Gemini multi-modal intelligence."
+      ],
+      highlight: "Establishing absolute proof of impact for NGOs, global sovereign funds, and governments.",
+      metrics: [
+        { label: "Platform Trust Score", value: "99.8%", trend: "+2.4% vs industry" },
+        { label: "Verification Latency", value: "< 2 Mins", trend: "-95% reduction" }
+      ]
+    },
+    {
+      id: 2,
+      category: "THE OPPORTUNITY",
+      title: "The $45B Accountability Leak",
+      subtitle: "Traditional compliance fails in remote and rural sectors",
+      content: [
+        "Contractor GPS spoofing and fabricated site evidence drain billions annually.",
+        "Manual on-site evaluation is dangerous, expensive, and logistically unfeasible.",
+        "Stakeholders are demanding direct, spatial, and cryptographic proof of resource utilization before releasing tranches."
+      ],
+      bullets: [
+        { title: "GPS Spoofing & Manipulation", desc: "Contractors submit photos taken miles away from physical sites, deceiving PMs." },
+        { title: "No Real-Time Verification", desc: "Audit reports are processed months after allocation, rendering them reactive." },
+        { title: "High Evaluation Overhead", desc: "Traditional auditing consumes up to 15% of total project budgets in travel costs." }
+      ]
+    },
+    {
+      id: 3,
+      category: "OUR PRODUCT",
+      title: "Three Pillars of Verification",
+      subtitle: "Seamless spatial compliance, cryptographic ledger, & live AI stream",
+      content: [
+        "Our unified web-portal gives managers, evaluators, and system admins absolute validation."
+      ],
+      bullets: [
+        { title: "Live Field Stream (Gemini-Powered)", desc: "Field workers connect via live audio/video feed. Gemini instantly checks for spoofed backdrops, matching surroundings, and ambient audio." },
+        { title: "GIS Planning & Map Layers", desc: "Interactive spatial coordinate analysis, environmental risk overlays, and localized impact assessments." },
+        { title: "Immutable Ledger Studio", desc: "Every transaction, budget change, and evidence upload is cryptographically signed and stored." }
+      ]
+    },
+    {
+      id: 4,
+      category: "BUSINESS MODEL",
+      title: "Monetizing Trust: Tiered SaaS",
+      subtitle: "Predictable, high-margin revenue built on active governance demand",
+      content: [
+        "Flexible tiers designed to scale from local regional projects to international sovereign aid programs."
+      ],
+      bullets: [
+        { title: "Free Tier (Community Baseline)", desc: "Includes basic dashboard viewing, standard ledger records, and read-only reports." },
+        { title: "Pro Tier ($499/mo per Organization)", desc: "Adds complete GIS analysis layers, advanced monitoring engine, and offline evidence storage." },
+        { title: "Enterprise Tier ($1,999/mo per Organization)", desc: "Unlocks real-time Gemini Live audio/video stream verification, full API integrations, and customized security audit rails." }
+      ]
+    },
+    {
+      id: 5,
+      category: "MARKET SIZE",
+      title: "A Rapidly Expanding $12.4B Market",
+      subtitle: "Capitalizing on mandatory regulatory compliance and ESG verification",
+      content: [
+        "Global development, international AID, and corporate ESG reporting are undergoing a mandatory transition towards digital spatial accountability."
+      ],
+      metrics: [
+        { label: "Total Addressable Market", value: "$12.4 Billion", trend: "Sovereign Aid + ESG compliance" },
+        { label: "Target SOM (Year 3)", value: "$185 Million", trend: "1.5% market share target" },
+        { label: "CAGR Growth Rate", value: "24.3%", trend: "Driven by strict EU/UN auditing directives" }
+      ]
+    },
+    {
+      id: 6,
+      category: "FINANCIALS",
+      title: "Projected Scaling & Gross Margins",
+      subtitle: "High operating leverage with SaaS subscription model",
+      content: [
+        "GeoVeriFi achieves highly efficient growth with an estimated gross margin of 85% due to cloud-native serverless infrastructure."
+      ],
+      metrics: [
+        { label: "Year 1 ARR", value: "$1.2 Million", trend: "30 Enterprise clients, 100 Pro accounts" },
+        { label: "Year 2 ARR", value: "$4.5 Million", trend: "Rapid land-and-expand with global NGOs" },
+        { label: "Year 3 ARR", value: "$11.8 Million", trend: "Expansion into governmental auditing" }
+      ]
+    },
+    {
+      id: 7,
+      category: "THE INVESTMENT ASK",
+      title: "Raising $1.5M Seed Round",
+      subtitle: "Accelerating engineering excellence and NGO market capture",
+      content: [
+        "We are raising capital to extend our AI models, secure key certifications, and scale our developer ecosystem."
+      ],
+      bullets: [
+        { title: "50% Product & Engineering", desc: "Build mobile offline-first SDKs, Gemini-based 3D terrain analysis, and smart contract ledger bridges." },
+        { title: "30% Sales & Go-To-Market", desc: "Establish direct partnerships with major development banks and UN branches." },
+        { title: "20% Security & Compliance", desc: "Complete SOC2 Type II audit, government spatial clearances, and zero-trust validations." }
+      ]
+    }
+  ];
+
+  // Auto-play interval
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isPlaying) {
+      interval = setInterval(() => {
+        setCurrentSlide((prev) => (prev + 1) % slides.length);
+      }, 5000);
+    }
+    return () => clearInterval(interval);
+  }, [isPlaying]);
+
+  const handleNext = () => {
+    setCurrentSlide((prev) => (prev + 1) % slides.length);
+  };
+
+  const handlePrev = () => {
+    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
+  };
+
+  const exportToPDF = async () => {
+    try {
+      setIsExporting(true);
+      onShowToast("Compiling pitch deck slides into PDF format...", "info");
+
+      // Landscape A4 doc: 297mm x 210mm
+      const doc = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      slides.forEach((slide, index) => {
+        if (index > 0) {
+          doc.addPage();
+        }
+
+        // Draw professional background and border
+        doc.setFillColor(248, 250, 252); // slate-50
+        doc.rect(0, 0, 297, 210, 'F');
+
+        // Draw modern header bar
+        doc.setFillColor(15, 23, 42); // slate-900 (dark banner)
+        doc.rect(0, 0, 297, 28, 'F');
+
+        // Header Title
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(14);
+        doc.text("GEOVERIFI  |  INVESTOR PITCH DECK", 15, 17);
+
+        // Header Category Badge
+        doc.setFillColor(37, 99, 235); // blue-600
+        doc.rect(235, 10, 47, 8, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(8);
+        doc.setFont("helvetica", "bold");
+        doc.text(slide.category, 258, 15, { align: 'center' });
+
+        // Slide Content Area
+        // Title
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(22);
+        doc.setFont("helvetica", "bold");
+        doc.text(slide.title, 15, 45);
+
+        // Subtitle
+        doc.setTextColor(71, 85, 105);
+        doc.setFontSize(11);
+        doc.setFont("helvetica", "oblique");
+        doc.text(slide.subtitle, 15, 52);
+
+        // Accent divider
+        doc.setDrawColor(226, 232, 240); // slate-200
+        doc.setLineWidth(0.5);
+        doc.line(15, 57, 282, 57);
+
+        // Body Content Paragraphs (Left side mostly)
+        doc.setTextColor(51, 65, 85);
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+
+        let yOffset = 66;
+        slide.content.forEach((paragraph) => {
+          const splitText = doc.splitTextToSize(paragraph, 140);
+          splitText.forEach((line: string) => {
+            doc.text(line, 15, yOffset);
+            yOffset += 5;
+          });
+          yOffset += 4;
+        });
+
+        // Highlights Card
+        if (slide.highlight) {
+          doc.setFillColor(239, 246, 255); // blue-50
+          doc.rect(15, yOffset + 2, 140, 20, 'F');
+          doc.setDrawColor(191, 219, 254); // blue-200
+          doc.setLineWidth(0.5);
+          doc.rect(15, yOffset + 2, 140, 20, 'S');
+
+          doc.setTextColor(29, 78, 216); // blue-700
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(9);
+          doc.text("CORE STRATEGY:", 20, yOffset + 8);
+          
+          doc.setTextColor(30, 41, 59); // slate-800
+          doc.setFont("helvetica", "normal");
+          const splitHighlight = doc.splitTextToSize(slide.highlight, 130);
+          doc.text(splitHighlight, 20, yOffset + 13);
+        }
+
+        // Metrics Grid (Right column, if any)
+        if (slide.metrics) {
+          let metricY = 66;
+          doc.setTextColor(15, 23, 42);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(12);
+          doc.text("KEY PERFORMANCE METRICS", 175, 45);
+
+          slide.metrics.forEach((m) => {
+            doc.setFillColor(255, 255, 255);
+            doc.rect(175, metricY, 107, 24, 'F');
+            doc.setDrawColor(241, 245, 249); // slate-100
+            doc.rect(175, metricY, 107, 24, 'S');
+
+            // Metric Value
+            doc.setTextColor(37, 99, 235); // blue-600
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(18);
+            doc.text(m.value, 182, metricY + 10);
+
+            // Metric Label
+            doc.setTextColor(100, 116, 139); // slate-500
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8);
+            doc.text(m.label, 182, metricY + 16);
+
+            // Trend indicator
+            if (m.trend) {
+              doc.setTextColor(16, 185, 129); // emerald-500
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(8);
+              doc.text(m.trend, 182, metricY + 21);
+            }
+
+            metricY += 28;
+          });
+        }
+
+        // Bullets Grid (Right column, if any)
+        if (slide.bullets) {
+          let bulletY = 66;
+          doc.setTextColor(15, 23, 42);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(12);
+          doc.text("STRATEGIC BREAKDOWN", 175, 45);
+
+          slide.bullets.forEach((b) => {
+            // Bullet icon marker
+            doc.setFillColor(37, 99, 235); // blue-600
+            doc.circle(177, bulletY + 1.5, 1, 'F');
+
+            // Bullet Title
+            doc.setTextColor(15, 23, 42);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9);
+            doc.text(b.title, 181, bulletY + 3);
+
+            // Bullet description
+            doc.setTextColor(71, 85, 105);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8);
+            const splitDesc = doc.splitTextToSize(b.desc, 98);
+            doc.text(splitDesc, 181, bulletY + 7);
+
+            bulletY += 15 + (splitDesc.length > 1 ? (splitDesc.length - 1) * 3 : 0);
+          });
+        }
+
+        // Draw elegant footer on every page
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 198, 297, 12, 'F');
+
+        doc.setTextColor(148, 163, 184); // slate-400
+        doc.setFontSize(7);
+        doc.setFont("helvetica", "normal");
+        doc.text("© 2026 DestineDesmondWorldwide. All rights reserved.", 15, 205);
+        doc.text("CONFIDENTIAL  -  INVESTOR PROPRIETARY", 125, 205);
+        doc.text(`Slide ${index + 1} of ${slides.length}`, 260, 205);
+      });
+
+      // Save document
+      doc.save("GeoVeriFi_Investment_Pitch_Deck.pdf");
+      onShowToast("Investor pitch deck downloaded successfully as PDF!", "success");
+    } catch (err) {
+      console.error(err);
+      onShowToast("Failed to compile or download the PDF file.", "error");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const activeSlideObj = slides[currentSlide];
+
+  return (
+    <div className="bg-slate-900 text-white rounded-2xl overflow-hidden border border-slate-800 shadow-2xl flex flex-col h-full min-h-[580px]" id="pitch-deck-container">
+      {/* Top action bar */}
+      <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Sparkles className="text-amber-400 animate-pulse" size={18} />
+          <h4 className="text-xs font-black uppercase tracking-widest text-slate-200">
+            Secure Investor Pitch Portal
+          </h4>
+        </div>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => setIsPlaying(!isPlaying)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              isPlaying ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            {isPlaying ? <Pause size={12} /> : <Play size={12} />}
+            {isPlaying ? "Autoplay On" : "Autoplay"}
+          </button>
+          
+          <button
+            onClick={exportToPDF}
+            disabled={isExporting}
+            className="flex items-center gap-2 px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-blue-900/30 disabled:opacity-50 active:scale-95"
+          >
+            {isExporting ? (
+              <RefreshCw className="animate-spin" size={12} />
+            ) : (
+              <Download size={12} />
+            )}
+            Download PDF
+          </button>
+        </div>
+      </div>
+
+      {/* Main presentation screen */}
+      <div className="flex-1 p-8 flex flex-col md:flex-row gap-8 items-stretch overflow-y-auto">
+        
+        {/* Left Side: Slide content */}
+        <div className="flex-1 flex flex-col justify-between space-y-6">
+          <div className="space-y-4">
+            <div className="inline-block px-3 py-1 bg-blue-500/15 border border-blue-500/30 rounded-full text-[10px] font-black text-blue-400 tracking-widest uppercase">
+              {activeSlideObj.category}
+            </div>
+            
+            <h1 className="text-3xl font-black tracking-tight text-white leading-tight">
+              {activeSlideObj.title}
+            </h1>
+            
+            <p className="text-sm font-medium text-slate-400 italic">
+              {activeSlideObj.subtitle}
+            </p>
+
+            <div className="h-[1px] bg-gradient-to-r from-slate-700 to-transparent my-4" />
+
+            <div className="space-y-3 text-sm text-slate-300 leading-relaxed max-w-xl">
+              {activeSlideObj.content.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+          </div>
+
+          {activeSlideObj.highlight && (
+            <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl">
+              <span className="text-[10px] font-bold text-blue-400 uppercase tracking-widest">Key Concept</span>
+              <p className="text-xs text-slate-200 font-medium mt-1">
+                {activeSlideObj.highlight}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Right Side: Specific visual details */}
+        <div className="w-full md:w-[360px] bg-slate-950 border border-slate-800 rounded-xl p-6 flex flex-col justify-between">
+          <div>
+            <h5 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4 border-b border-slate-800 pb-2">
+              Slide Analytics & Metrics
+            </h5>
+
+            {activeSlideObj.metrics && (
+              <div className="space-y-4">
+                {activeSlideObj.metrics.map((m, i) => (
+                  <div key={i} className="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-slate-700 transition-all">
+                    <p className="text-2xl font-black text-blue-400 tracking-tight">
+                      {m.value}
+                    </p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">
+                      {m.label}
+                    </p>
+                    {m.trend && (
+                      <span className="text-[10px] font-bold text-emerald-400 inline-block mt-2 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                        {m.trend}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeSlideObj.bullets && (
+              <div className="space-y-4">
+                {activeSlideObj.bullets.map((b, i) => (
+                  <div key={i} className="flex gap-3">
+                    <div className="w-1.5 h-1.5 bg-blue-500 rounded-full mt-1.5 shrink-0" />
+                    <div>
+                      <p className="text-xs font-bold text-slate-200">
+                        {b.title}
+                      </p>
+                      <p className="text-[11px] text-slate-400 leading-normal mt-0.5">
+                        {b.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="text-[9px] font-mono text-slate-500 text-center mt-6">
+            GEOVERIFI CORP. INVESTOR MATERIALS
+          </div>
+        </div>
+      </div>
+
+      {/* Footer / Controls bar */}
+      <div className="p-4 bg-slate-950 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          {slides.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => {
+                setCurrentSlide(idx);
+                setIsPlaying(false);
+              }}
+              className={`w-2.5 h-2.5 rounded-full transition-all ${
+                idx === currentSlide 
+                  ? 'bg-blue-500 w-6' 
+                  : 'bg-slate-700 hover:bg-slate-500'
+              }`}
+              title={`Slide ${idx + 1}`}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center gap-4">
+          <span className="text-xs font-mono text-slate-400">
+            Slide {currentSlide + 1} of {slides.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handlePrev}
+              className="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+              title="Previous Slide"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              onClick={handleNext}
+              className="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+              title="Next Slide"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-slate-950 px-6 py-2 text-center border-t border-slate-900">
+        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">
+          &copy; 2026 DestineDesmondWorldwide. All rights reserved.
+        </p>
+      </div>
+    </div>
+  );
+};

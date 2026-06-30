@@ -283,7 +283,7 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
       
       <footer className="mt-12 text-center space-y-4">
         <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
-          &copy; {new Date().getFullYear()} GeoVeriFi. All rights reserved.
+          &copy; 2026 DestineDesmondWorldwide. All rights reserved.
         </p>
         <div className="flex items-center justify-center gap-6 text-slate-300">
           <a href="#" className="hover:text-blue-600 transition-colors">

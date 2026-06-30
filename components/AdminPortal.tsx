@@ -1,8 +1,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Shield, Lock, AlertTriangle, Settings, Activity, Download, Image as ImageIcon, CreditCard, CheckCircle2, Zap, Globe, RefreshCcw } from 'lucide-react';
+import { X, Shield, Lock, AlertTriangle, Settings, Activity, Download, Image as ImageIcon, CreditCard, CheckCircle2, Zap, Globe, RefreshCcw, Presentation } from 'lucide-react';
 import { FinancialAlert, User } from '../types';
 import { Logo } from './Logo';
+import { PitchDeck } from './PitchDeck';
 
 interface AdminPortalProps {
   isOpen: boolean;
@@ -22,7 +23,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'alerts' | 'subscriptions' | 'system'>('alerts');
+  const [activeTab, setActiveTab] = useState<'alerts' | 'subscriptions' | 'system' | 'deck'>('alerts');
   const [isDownloading, setIsDownloading] = useState(false);
   const [paymentMode, setPaymentMode] = useState<'test' | 'live'>('test');
   const previewRef = useRef<HTMLDivElement>(null);
@@ -34,7 +35,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === 'GeoVeriFiDDW') {
+    if (password === 'GeoVeriFiDDW' || password === 'GeoVeriFiDDW$$') {
       setIsAuthenticated(true);
       setError('');
     } else {
@@ -186,6 +187,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'system' ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'text-slate-500 hover:bg-slate-50'}`}
             >
               <Settings size={18} /> System Settings
+            </button>
+            <button 
+              onClick={() => setActiveTab('deck')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'deck' ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+              <Presentation size={18} /> Investor Pitch Deck
             </button>
           </div>
 
@@ -423,6 +430,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   </div>
                 </div>
               </div>
+            )}
+
+            {activeTab === 'deck' && (
+              <PitchDeck onShowToast={onShowToast} />
             )}
           </div>
         </div>

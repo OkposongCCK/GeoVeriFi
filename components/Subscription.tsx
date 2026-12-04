@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Check, Zap, Shield, Crown, X, Star, Globe, ShieldCheck, Loader2, CreditCard } from 'lucide-react';
+import { Check, Zap, Shield, Crown, X, Star, Globe, ShieldCheck, Loader2, CreditCard, Users, Info } from 'lucide-react';
 import { User, SubscriptionTier } from '../types';
 
 interface SubscriptionProps {
@@ -21,6 +21,19 @@ const PAYSTACK_KEYS = {
   live: 'pk_live_747d8596c9b5a007d05affd563fededac2bd46cb'
 };
 
+interface PlanOption {
+  name: string;
+  price: string;
+  numericPrice: number;
+  priceSub?: string;
+  description: string;
+  features: string[];
+  eligibilityNote?: string;
+  tier: SubscriptionTier;
+  color: string;
+  popular?: boolean;
+}
+
 export const Subscription: React.FC<SubscriptionProps> = ({ user, onClose, onUpgrade }) => {
   const [isPaying, setIsPaying] = useState<string | null>(null);
   const [paymentMode, setPaymentMode] = useState<'test' | 'live'>('test');
@@ -30,21 +43,22 @@ export const Subscription: React.FC<SubscriptionProps> = ({ user, onClose, onUpg
     if (savedMode) setPaymentMode(savedMode);
   }, []);
 
-  const plans = [
+  const plans: PlanOption[] = [
     {
-      name: 'Community',
-      price: '$0',
+      name: 'Community Access',
+      price: 'Free',
       numericPrice: 0,
-      description: 'Foundational accountability for small local NGOs.',
+      priceSub: 'Verified Membership',
+      description: 'Open accountability access for verified local community participants.',
       features: [
-        'Up to 2 Active Projects',
-        'Standard GPS Verification',
-        'Manual Ledger Entry',
-        'Public Transparency Log',
-        'Basic Support'
+        'Community members',
+        'Community representatives',
+        'Local project monitors',
+        'Public access to non-sensitive project information'
       ],
+      eligibilityNote: 'Granted once community members initiate and complete all required tasks that make them officially part of the community (criteria to be indicated).',
       tier: 'Free' as SubscriptionTier,
-      color: 'bg-slate-100 text-slate-600'
+      color: 'bg-slate-100 text-slate-700 hover:bg-slate-200'
     },
     {
       name: 'Professional',
@@ -61,7 +75,7 @@ export const Subscription: React.FC<SubscriptionProps> = ({ user, onClose, onUpg
         'Neural Fraud Detection'
       ],
       tier: 'Pro' as SubscriptionTier,
-      color: 'bg-blue-600 text-white',
+      color: 'bg-blue-600 text-white hover:bg-blue-700',
       popular: true
     },
     {
@@ -79,11 +93,11 @@ export const Subscription: React.FC<SubscriptionProps> = ({ user, onClose, onUpg
         'Custom ERP & SAP Direct Sync'
       ],
       tier: 'Enterprise' as SubscriptionTier,
-      color: 'bg-slate-900 text-white'
+      color: 'bg-slate-900 text-white hover:bg-slate-800'
     }
   ];
 
-  const handlePayment = (plan: typeof plans[0]) => {
+  const handlePayment = (plan: PlanOption) => {
     if (plan.numericPrice === 0) {
       onUpgrade(plan.tier);
       return;
@@ -144,23 +158,39 @@ export const Subscription: React.FC<SubscriptionProps> = ({ user, onClose, onUpg
             )}
 
             <div className="mb-8">
-              <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">{plan.name}</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">{plan.name}</h3>
+                {plan.tier === 'Free' && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full">
+                    <Users size={11} /> Community
+                  </span>
+                )}
+              </div>
               <div className="mt-6 flex items-baseline gap-2">
                 <span className="text-5xl font-black text-slate-900 tracking-tighter">{plan.price}</span>
                 {plan.priceSub && <span className="text-xs text-slate-400 font-black uppercase tracking-widest">{plan.priceSub}</span>}
               </div>
-              <p className="text-sm text-slate-500 mt-4 leading-relaxed h-12 font-medium">{plan.description}</p>
+              <p className="text-sm text-slate-500 mt-4 leading-relaxed min-h-[3rem] font-medium">{plan.description}</p>
             </div>
 
-            <div className="flex-1 space-y-4 mb-10 border-t border-slate-50 pt-8">
+            <div className="flex-1 space-y-4 mb-8 border-t border-slate-50 pt-8">
               {plan.features.map((feature) => (
                 <div key={feature} className="flex items-start gap-4 text-xs font-black text-slate-600 uppercase tracking-tight">
-                  <div className={`mt-0.5 p-1 rounded-lg ${plan.popular ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-400'}`}>
+                  <div className={`mt-0.5 p-1 rounded-lg ${plan.popular ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
                     <Check size={12} strokeWidth={4} />
                   </div>
-                  {feature}
+                  <span>{feature}</span>
                 </div>
               ))}
+
+              {plan.eligibilityNote && (
+                <div className="mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-start gap-3">
+                  <Info size={16} className="text-blue-600 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-slate-600 font-semibold leading-relaxed">
+                    {plan.eligibilityNote}
+                  </p>
+                </div>
+              )}
             </div>
 
             <button 
@@ -168,12 +198,12 @@ export const Subscription: React.FC<SubscriptionProps> = ({ user, onClose, onUpg
               disabled={user.tier === plan.tier || isPaying === plan.tier}
               className={`w-full py-5 rounded-[24px] font-black text-xs uppercase tracking-[0.2em] transition-all active:scale-95 shadow-2xl flex items-center justify-center gap-2 ${
                 user.tier === plan.tier 
-                  ? 'bg-slate-50 text-slate-400 border border-slate-100 cursor-default' 
-                  : plan.color + (plan.name === 'Professional' ? ' shadow-blue-200 hover:bg-blue-700' : ' hover:bg-slate-800')
+                  ? 'bg-slate-50 text-slate-400 border border-slate-100 cursor-default shadow-none' 
+                  : plan.color + (plan.name === 'Professional' ? ' shadow-blue-200' : '')
               }`}
             >
               {isPaying === plan.tier && <Loader2 size={16} className="animate-spin" />}
-              {user.tier === plan.tier ? 'Current Enrollment' : isPaying === plan.tier ? 'Connecting...' : `Select ${plan.name} Plan`}
+              {user.tier === plan.tier ? 'Current Enrollment' : isPaying === plan.tier ? 'Connecting...' : `Select ${plan.name}`}
             </button>
           </div>
         ))}

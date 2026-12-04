@@ -18,7 +18,7 @@ interface Slide {
 }
 
 export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' | 'info' | 'error') => void }> = ({ onShowToast }) => {
-  const [deckType, setDeckType] = useState<'investment' | 'grant'>('investment');
+  const [deckType, setDeckType] = useState<'investment' | 'grant' | 'seed1m'>('investment');
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -84,7 +84,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
         "Flexible tiers designed to scale from local regional projects to international sovereign aid programs."
       ],
       bullets: [
-        { title: "Free Tier (Community Baseline)", desc: "Includes basic dashboard viewing, standard ledger records, and read-only reports." },
+        { title: "Community Access (Free)", desc: "For community members, community representatives, and local project monitors—granting public access to non-sensitive project information once required community membership tasks are completed." },
         { title: "Pro Tier ($499/mo per Organization)", desc: "Adds complete GIS analysis layers, advanced monitoring engine, and offline evidence storage." },
         { title: "Enterprise Tier ($1,999/mo per Organization)", desc: "Unlocks real-time Gemini Live audio/video stream verification, full API integrations, and customized security audit rails." }
       ]
@@ -119,22 +119,43 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
     },
     {
       id: 7,
-      category: deckType === 'investment' ? "THE INVESTMENT ASK" : "THE GRANT REQUEST",
-      title: deckType === 'investment' ? "Raising $1.5M Seed Round" : "Requesting $500,000 Grant",
-      subtitle: deckType === 'investment' ? "Accelerating engineering excellence and NGO market capture" : "Maximizing field auditing accountability and social impact",
+      category: deckType === 'investment' 
+        ? "THE INVESTMENT ASK" 
+        : deckType === 'grant' 
+          ? "THE GRANT REQUEST" 
+          : "THE SEED ROUND ASK",
+      title: deckType === 'investment' 
+        ? "Raising $1.5M Seed Round" 
+        : deckType === 'grant' 
+          ? "Requesting $500,000 Grant" 
+          : "Raising $1,000,000 Seed",
+      subtitle: deckType === 'investment' 
+        ? "Accelerating engineering excellence and NGO market capture" 
+        : deckType === 'grant' 
+          ? "Maximizing field auditing accountability and social impact" 
+          : "Structured capital allocation to establish absolute scale",
       content: deckType === 'investment' ? [
         "We are raising capital to extend our AI models, secure key certifications, and scale our developer ecosystem."
-      ] : [
+      ] : deckType === 'grant' ? [
         "We are requesting a $500,000 strategic grant to scale our auditing platform, launch rural digital pilots, and empower community verification."
+      ] : [
+        "We are raising a $1,000,000 Seed Round to accelerate our core technology roadmap, scale operations, and fund strategic market expansion."
       ],
       bullets: deckType === 'investment' ? [
         { title: "50% Product & Engineering", desc: "Build mobile offline-first SDKs, Gemini-based 3D terrain analysis, and smart contract ledger bridges." },
         { title: "30% Sales & Go-To-Market", desc: "Establish direct partnerships with major development banks and UN branches." },
         { title: "20% Security & Compliance", desc: "Complete SOC2 Type II audit, government spatial clearances, and zero-trust validations." }
-      ] : [
+      ] : deckType === 'grant' ? [
         { title: "50% Product & Engineering", desc: "Build low-bandwidth offline mobile field tools, decentralized ledger verification, and open access portals." },
         { title: "30% Rural & NGO Deployment", desc: "Enable non-profits and local governance groups to access premium verification suites with zero overhead." },
         { title: "20% Impact Assessment", desc: "Publish transparent open audits and compile compliance metrics for regulatory review." }
+      ] : [
+        { title: "50% ($500,000) - R&D & Tech", desc: "Product development, engineering, AI, GIS, mobile applications, and platform completion." },
+        { title: "20% ($200,000) - Specialist Hire", desc: "Hiring software engineers, AI specialists, GIS experts, product managers, and operations personnel." },
+        { title: "10% ($100,000) - Dev Infrastructure", desc: "Cloud infrastructure, cybersecurity, APIs, and development tools." },
+        { title: "10% ($100,000) - Go-To-Market", desc: "Customer pilots, partnerships with governments and NGOs, and market validation." },
+        { title: "5% ($50,000) - Legal & Patents", desc: "Legal, compliance, certifications, and intellectual property." },
+        { title: "5% ($50,000) - Reserves", desc: "Working capital and contingency." }
       ]
     }
   ];
@@ -161,7 +182,11 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
   const exportToPDF = async () => {
     try {
       setIsExporting(true);
-      const deckName = deckType === 'investment' ? "Investor Pitch Deck" : "Grant Proposal Deck";
+      const deckName = deckType === 'investment' 
+        ? "Investor Pitch Deck" 
+        : deckType === 'grant' 
+          ? "Grant Proposal Deck" 
+          : "Seed Round ($1M) Deck";
       onShowToast(`Compiling ${deckName} slides into PDF format...`, "info");
 
       // Landscape A4 doc: 297mm x 210mm
@@ -170,6 +195,14 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
         unit: 'mm',
         format: 'a4'
       });
+
+      // Set palette colors based on deck type
+      let colR = 37, colG = 99, colB = 235; // blue-600
+      if (deckType === 'grant') {
+        colR = 79; colG = 70; colB = 229; // indigo-600
+      } else if (deckType === 'seed1m') {
+        colR = 5; colG = 150; colB = 105; // emerald-600
+      }
 
       slides.forEach((slide, index) => {
         if (index > 0) {
@@ -188,26 +221,31 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
         doc.setTextColor(255, 255, 255);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(14);
-        doc.text(`GEOVERIFI  |  ${deckType.toUpperCase()} DECK`, 15, 17);
+        const displayType = deckType === 'investment' 
+          ? "INVESTOR PITCH" 
+          : deckType === 'grant' 
+            ? "GRANT PROPOSAL" 
+            : "SEED INVESTMENT ($1M)";
+        doc.text(`GEOVERIFI  |  ${displayType} DECK`, 15, 17);
 
         // Header Category Badge
-        doc.setFillColor(deckType === 'investment' ? 37 : 13, deckType === 'investment' ? 99 : 148, deckType === 'investment' ? 235 : 136); // blue-600 vs violet-600
-        doc.rect(230, 10, 52, 8, 'F');
+        doc.setFillColor(colR, colG, colB);
+        doc.rect(225, 10, 57, 8, 'F');
         doc.setTextColor(255, 255, 255);
-        doc.setFontSize(8);
+        doc.setFontSize(7.5);
         doc.setFont("helvetica", "bold");
-        doc.text(slide.category, 256, 15, { align: 'center' });
+        doc.text(slide.category, 253, 15, { align: 'center' });
 
         // Slide Content Area
         // Title
         doc.setTextColor(15, 23, 42);
-        doc.setFontSize(22);
+        doc.setFontSize(21);
         doc.setFont("helvetica", "bold");
         doc.text(slide.title, 15, 45);
 
         // Subtitle
         doc.setTextColor(71, 85, 105);
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setFont("helvetica", "oblique");
         doc.text(slide.subtitle, 15, 52);
 
@@ -218,7 +256,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
 
         // Body Content Paragraphs (Left side mostly)
         doc.setTextColor(51, 65, 85);
-        doc.setFontSize(10);
+        doc.setFontSize(9.5);
         doc.setFont("helvetica", "normal");
 
         let yOffset = 66;
@@ -241,11 +279,12 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
 
           doc.setTextColor(29, 78, 216); // blue-700
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(9);
+          doc.setFontSize(8.5);
           doc.text("CORE STRATEGY:", 20, yOffset + 8);
           
           doc.setTextColor(30, 41, 59); // slate-800
           doc.setFont("helvetica", "normal");
+          doc.setFontSize(8.5);
           const splitHighlight = doc.splitTextToSize(slide.highlight, 130);
           doc.text(splitHighlight, 20, yOffset + 13);
         }
@@ -265,7 +304,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
             doc.rect(175, metricY, 107, 24, 'S');
 
             // Metric Value
-            doc.setTextColor(deckType === 'investment' ? 37 : 124, deckType === 'investment' ? 99 : 58, deckType === 'investment' ? 235 : 237); // blue-600 vs indigo-600
+            doc.setTextColor(colR, colG, colB);
             doc.setFont("helvetica", "bold");
             doc.setFontSize(18);
             doc.text(m.value, 182, metricY + 10);
@@ -290,31 +329,33 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
 
         // Bullets Grid (Right column, if any)
         if (slide.bullets) {
-          let bulletY = 66;
+          let bulletY = 64;
           doc.setTextColor(15, 23, 42);
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(12);
+          doc.setFontSize(11.5);
           doc.text("STRATEGIC BREAKDOWN", 175, 45);
+
+          const isCompact = slide.bullets.length > 4;
 
           slide.bullets.forEach((b) => {
             // Bullet icon marker
-            doc.setFillColor(deckType === 'investment' ? 37 : 124, deckType === 'investment' ? 99 : 58, deckType === 'investment' ? 235 : 237);
+            doc.setFillColor(colR, colG, colB);
             doc.circle(177, bulletY + 1.5, 1, 'F');
 
             // Bullet Title
             doc.setTextColor(15, 23, 42);
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(9);
+            doc.setFontSize(isCompact ? 8 : 9);
             doc.text(b.title, 181, bulletY + 3);
 
             // Bullet description
             doc.setTextColor(71, 85, 105);
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(8);
-            const splitDesc = doc.splitTextToSize(b.desc, 98);
-            doc.text(splitDesc, 181, bulletY + 7);
+            doc.setFontSize(isCompact ? 7.5 : 8);
+            const splitDesc = doc.splitTextToSize(b.desc, 96);
+            doc.text(splitDesc, 181, bulletY + (isCompact ? 6.5 : 7));
 
-            bulletY += 15 + (splitDesc.length > 1 ? (splitDesc.length - 1) * 3 : 0);
+            bulletY += (isCompact ? 11 : 15) + (splitDesc.length > 1 ? (splitDesc.length - 1) * (isCompact ? 2.5 : 3) : 0);
           });
         }
 
@@ -323,7 +364,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
         doc.rect(0, 198, 297, 12, 'F');
 
         doc.setTextColor(148, 163, 184); // slate-400
-        doc.setFontSize(7);
+        doc.setFontSize(7.5);
         doc.setFont("helvetica", "normal");
         doc.text("© 2026 DestineDesmondWorldwide. All rights reserved.", 15, 205);
         doc.text("CONFIDENTIAL  -  INVESTOR PROPRIETARY", 125, 205);
@@ -333,7 +374,9 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
       // Save document
       const filename = deckType === 'investment' 
         ? "GeoVeriFi_Investment_Pitch_Deck.pdf" 
-        : "GeoVeriFi_Grant_Proposal_Deck.pdf";
+        : deckType === 'grant'
+          ? "GeoVeriFi_Grant_Proposal_Deck.pdf"
+          : "GeoVeriFi_Seed_1M_Pitch_Deck.pdf";
       doc.save(filename);
       onShowToast(`${deckName} downloaded successfully as PDF!`, "success");
     } catch (err) {
@@ -349,7 +392,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
   return (
     <div className="bg-slate-900 text-white rounded-2xl overflow-hidden border border-slate-800 shadow-2xl flex flex-col h-full min-h-[580px]" id="pitch-deck-container">
       {/* Top action bar */}
-      <div className="p-4 bg-slate-950 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-4 bg-slate-950 border-b border-slate-800 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         
         {/* Title and Deck Selector Tabs */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -360,10 +403,10 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
             </h4>
           </div>
 
-          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <div className="flex flex-wrap bg-slate-900 p-1 rounded-xl border border-slate-800 gap-1">
             <button
               onClick={() => setDeckType('investment')}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 deckType === 'investment' 
                   ? 'bg-blue-600 text-white shadow' 
                   : 'text-slate-400 hover:text-slate-200'
@@ -374,7 +417,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
             </button>
             <button
               onClick={() => setDeckType('grant')}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 deckType === 'grant' 
                   ? 'bg-indigo-600 text-white shadow' 
                   : 'text-slate-400 hover:text-slate-200'
@@ -382,6 +425,17 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
             >
               <Gift size={14} />
               Grant Deck ($500K)
+            </button>
+            <button
+              onClick={() => setDeckType('seed1m')}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                deckType === 'seed1m' 
+                  ? 'bg-emerald-600 text-white shadow' 
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <DollarSign size={14} />
+              Seed Deck ($1M)
             </button>
           </div>
         </div>
@@ -406,7 +460,9 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
             className={`flex items-center gap-2 px-4 py-1.5 text-white rounded-lg text-xs font-black uppercase tracking-wider transition-all shadow-lg disabled:opacity-50 active:scale-95 ${
               deckType === 'investment' 
                 ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-900/30' 
-                : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-900/30'
+                : deckType === 'grant'
+                  ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-900/30'
+                  : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-900/30'
             }`}
           >
             {isExporting ? (
@@ -420,7 +476,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
       </div>
 
       {/* Main presentation screen */}
-      <div className="flex-1 p-8 flex flex-col md:flex-row gap-8 items-stretch overflow-y-auto">
+      <div className="flex-1 p-8 flex flex-col lg:flex-row gap-8 items-stretch overflow-y-auto">
         
         {/* Left Side: Slide content */}
         <div className="flex-1 flex flex-col justify-between space-y-6">
@@ -428,7 +484,9 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
             <div className={`inline-block px-3 py-1 border rounded-full text-[10px] font-black tracking-widest uppercase ${
               deckType === 'investment'
                 ? 'bg-blue-500/15 border-blue-500/30 text-blue-400'
-                : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400'
+                : deckType === 'grant'
+                  ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400'
+                  : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
             }`}>
               {activeSlideObj.category}
             </div>
@@ -453,9 +511,9 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
           {activeSlideObj.highlight && (
             <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl">
               <span className={`text-[10px] font-bold uppercase tracking-widest ${
-                deckType === 'investment' ? 'text-blue-400' : 'text-indigo-400'
+                deckType === 'investment' ? 'text-blue-400' : deckType === 'grant' ? 'text-indigo-400' : 'text-emerald-400'
               }`}>
-                {deckType === 'investment' ? 'Core Strategy' : 'Social Impact'}
+                {deckType === 'investment' ? 'Core Strategy' : deckType === 'grant' ? 'Social Impact' : 'Strategic Roadmap'}
               </span>
               <p className="text-xs text-slate-200 font-medium mt-1">
                 {activeSlideObj.highlight}
@@ -465,7 +523,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
         </div>
 
         {/* Right Side: Specific visual details */}
-        <div className="w-full md:w-[360px] bg-slate-950 border border-slate-800 rounded-xl p-6 flex flex-col justify-between">
+        <div className="w-full lg:w-[380px] bg-slate-950 border border-slate-800 rounded-xl p-6 flex flex-col justify-between">
           <div>
             <h5 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4 border-b border-slate-800 pb-2">
               Slide Analytics & Metrics
@@ -476,7 +534,7 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
                 {activeSlideObj.metrics.map((m, i) => (
                   <div key={i} className="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-slate-700 transition-all">
                     <p className={`text-2xl font-black tracking-tight ${
-                      deckType === 'investment' ? 'text-blue-400' : 'text-indigo-400'
+                      deckType === 'investment' ? 'text-blue-400' : deckType === 'grant' ? 'text-indigo-400' : 'text-emerald-400'
                     }`}>
                       {m.value}
                     </p>
@@ -494,11 +552,11 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
             )}
 
             {activeSlideObj.bullets && (
-              <div className="space-y-4">
+              <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
                 {activeSlideObj.bullets.map((b, i) => (
-                  <div key={i} className="flex gap-3">
+                  <div key={i} className="flex gap-2.5">
                     <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
-                      deckType === 'investment' ? 'bg-blue-500' : 'bg-indigo-500'
+                      deckType === 'investment' ? 'bg-blue-500' : deckType === 'grant' ? 'bg-indigo-500' : 'bg-emerald-500'
                     }`} />
                     <div>
                       <p className="text-xs font-bold text-slate-200">
@@ -532,7 +590,11 @@ export const PitchDeck: React.FC<{ onShowToast: (msg: string, type?: 'success' |
               }}
               className={`w-2.5 h-2.5 rounded-full transition-all ${
                 idx === currentSlide 
-                  ? deckType === 'investment' ? 'bg-blue-500 w-6' : 'bg-indigo-500 w-6'
+                  ? deckType === 'investment' 
+                    ? 'bg-blue-500 w-6' 
+                    : deckType === 'grant' 
+                      ? 'bg-indigo-500 w-6' 
+                      : 'bg-emerald-500 w-6'
                   : 'bg-slate-700 hover:bg-slate-500'
               }`}
               title={`Slide ${idx + 1}`}
